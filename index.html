@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concurrency Demo using Fibonacci Sequences</title>
+  <style>
+    :root {
+      --bg: #f6f3ea;
+      --card: #fffdf7;
+      --ink: #2f2a22;
+      --muted: #7f7465;
+      --accent: #c96a3d;
+      --accent-soft: #efc9ad;
+      --line: #dfd4c5;
+      --ready: #3fa06b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 20%, #fff7eb 0, transparent 35%),
+        radial-gradient(circle at 80% 5%, #f5e9d2 0, transparent 45%),
+        linear-gradient(160deg, #f8f4ec 0%, #efe7d6 100%);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .wrap {
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 18px;
+      letter-spacing: 0.03em;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .pane {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 25px rgba(77, 56, 33, 0.08);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pane.winner {
+      border: 4px solid #1f7a4f;
+      box-shadow: 0 0 0 6px rgba(43, 138, 94, 0.28), 0 16px 34px rgba(31, 122, 79, 0.35);
+      transform: scale(1.02);
+    }
+
+    .pane h2 {
+      margin: 4px 0 8px;
+      font-size: 1.1rem;
+    }
+
+    .pane-title {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0 8px;
+    }
+
+    .pane-title h2 {
+      margin: 0;
+    }
+
+    .info-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid #b8a68f;
+      background: #f7f0e3;
+      color: #5f4a39;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+      position: relative;
+      line-height: 1;
+    }
+
+    .tooltip {
+      display: none;
+      position: absolute;
+      top: 28px;
+      right: -8px;
+      width: 235px;
+      background: #fffdf7;
+      border: 1px solid #ccbca7;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #5b4a3c;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: left;
+      box-shadow: 0 6px 16px rgba(64, 44, 27, 0.18);
+      z-index: 20;
+    }
+
+    .info-btn:hover .tooltip,
+    .info-btn:focus-visible .tooltip {
+      display: block;
+    }
+
+    .shell {
+      width: 315px;
+      height: 315px;
+      margin: 8px auto 14px;
+      position: relative;
+    }
+
+    .dot {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #efe5d6;
+      border: 1px solid #ddccb5;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 rgba(201, 106, 61, 0);
+      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .dot.active {
+      background: var(--accent);
+      border-color: #ad5832;
+      box-shadow: 0 0 10px rgba(201, 106, 61, 0.52);
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    .progress {
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+      background: #f4eee2;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+      transition: width 0.2s linear;
+    }
+
+    .status, .time, .value {
+      margin-top: 10px;
+      font-size: 0.93rem;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .time {
+      color: var(--ready);
+      font-weight: 700;
+    }
+
+    .value {
+      color: #5e4534;
+    }
+
+    .controls {
+      margin-top: 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    label {
+      font-weight: 700;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      padding: 10px 12px;
+      min-width: 260px;
+      border-radius: 10px;
+      border: 1px solid #ccbca7;
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #a95a36;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hint {
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pane {
+        min-height: auto;
+      }
+
+      input[type="text"] {
+        min-width: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Concurrency Demo using Fibonacci Sequences</h1>
+    <p class="subtitle">Compare Asynchronous, Threading, and Multiprocessing while computing the last value of a Fibonacci sequence.</p>
+
+    <section class="grid">
+      <article class="pane" data-mode="asynchronous">
+        <div class="pane-title">
+          <h2>Asynchronous</h2>
+          <button class="info-btn" type="button" aria-label="Asynchronous info">
+            i
+            <span class="tooltip">Asynchronous runs tasks in an event loop, switching when work is waiting on I/O rather than doing CPU work in parallel.</span>
+          </button>
+        </div>
+        <div class="shell"></div>
+        <div class="progress"><div class="bar"></div></div>
+        <div class="status">Waiting for input...</div>
+        <div class="value"></div>
+        <div class="time"></div>
+      </article>
+
+      <article class="pane" data-mode="threading">
+        <div class="pane-title">
+          <h2>Threading</h2>
+          <button class="info-btn" type="button" aria-label="Threading info">
+            i
+            <span class="tooltip">Threading uses multiple threads in one process. Good for I/O overlap, but Python CPU-bound code is limited by the GIL.</span>
+          </button>
+        </div>
+        <div class="shell"></div>
+        <div class="progress"><div class="bar"></div></div>
+        <div class="status">Waiting for input...</div>
+        <div class="value"></div>
+        <div class="time"></div>
+      </article>
+
+      <article class="pane" data-mode="multiprocessing">
+        <div class="pane-title">
+          <h2>Multiprocessing</h2>
+          <button class="info-btn" type="button" aria-label="Multiprocessing info">
+            i
+            <span class="tooltip">Multiprocessing starts separate processes, so CPU-bound tasks can run truly in parallel across cores.</span>
+          </button>
+        </div>
+        <div class="shell"></div>
+        <div class="progress"><div class="bar"></div></div>
+        <div class="status">Waiting for input...</div>
+        <div class="value"></div>
+        <div class="time"></div>
+      </article>
+    </section>
+
+    <form class="controls" id="fibForm">
+      <div>
+        <label for="nInput">Enter Fibonacci length (number only)</label>
+        <input id="nInput" type="text" inputmode="numeric" autocomplete="off" required placeholder="Example: 10,000" />
+      </div>
+      <button type="submit">Run Comparison</button>
+      <p class="hint">Each pane computes independently and reports elapsed time when complete.</p>
+    </form>
+  </main>
+
+  <script>
+    const DOT_COUNT = 34;
+    const sources = {};
+    const modeNames = ['asynchronous', 'threading', 'multiprocessing'];
+    let activeRunId = 0;
+    let runResults = {};
+
+    const panes = Array.from(document.querySelectorAll('.pane')).reduce((acc, pane) => {
+      const mode = pane.dataset.mode;
+      const shell = pane.querySelector('.shell');
+      const bar = pane.querySelector('.bar');
+      const status = pane.querySelector('.status');
+      const value = pane.querySelector('.value');
+      const time = pane.querySelector('.time');
+
+      const dots = createSpiralDots(shell, DOT_COUNT);
+
+      acc[mode] = { pane, shell, bar, status, value, time, dots };
+      return acc;
+    }, {});
+
+    function createSpiralDots(container, count) {
+      const dots = [];
+      const cx = 157.5;
+      const cy = 157.5;
+      const scale = 6.75;
+      const spread = 0.24;
+
+      for (let i = 0; i < count; i += 1) {
+        const t = 1.8 + i * spread;
+        const r = scale * t;
+        const x = cx + r * Math.cos(t);
+        const y = cy + r * Math.sin(t);
+
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dot.style.width = `${Math.max(9, 24 - (i * 0.375))}px`;
+        dot.style.height = dot.style.width;
+        container.appendChild(dot);
+        dots.push(dot);
+      }
+
+      return dots.reverse();
+    }
+
+    function setProgress(mode, percent) {
+      const pane = panes[mode];
+      const clamped = Math.max(0, Math.min(100, percent));
+      pane.bar.style.width = `${clamped}%`;
+
+      const active = Math.round((clamped / 100) * pane.dots.length);
+      pane.dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i < active);
+      });
+
+      pane.status.textContent = `Progress: ${clamped}%`;
+    }
+
+    function resetPane(mode) {
+      const pane = panes[mode];
+      pane.bar.style.width = '0%';
+      pane.status.textContent = 'Starting...';
+      pane.value.textContent = '';
+      pane.time.textContent = '';
+      pane.pane.classList.remove('winner');
+      pane.dots.forEach((dot) => dot.classList.remove('active'));
+
+      if (sources[mode]) {
+        sources[mode].close();
+        delete sources[mode];
+      }
+    }
+
+    function addCommaSeparators(numString) {
+      return numString.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function cleanDigits(value) {
+      return value.replace(/[^\d]/g, '');
+    }
+
+    function formatInputValue(value) {
+      const digits = cleanDigits(value);
+      return digits ? addCommaSeparators(digits) : '';
+    }
+
+    function formatFinalValue(rawValue) {
+      const s = String(rawValue);
+      if (!/^\d+$/.test(s)) {
+        return s;
+      }
+      if (s.length > 30) {
+        const mantissa = `${s[0]}.${s.slice(1, 7)}`;
+        return `${mantissa}e+${s.length - 1}`;
+      }
+      return addCommaSeparators(s);
+    }
+
+    function updateWinnerBanner() {
+      const done = modeNames.filter((m) => Number.isFinite(runResults[m]));
+      if (done.length < modeNames.length) {
+        return;
+      }
+
+      let winner = modeNames[0];
+      for (const mode of modeNames.slice(1)) {
+        if (runResults[mode] < runResults[winner]) {
+          winner = mode;
+        }
+      }
+
+      panes[winner].pane.classList.add('winner');
+    }
+
+    function runMode(mode, n, runId) {
+      resetPane(mode);
+      const url = `/stream/${mode}?n=${encodeURIComponent(n)}&t=${Date.now()}`;
+      const source = new EventSource(url);
+      let completed = false;
+      sources[mode] = source;
+
+      source.onmessage = (event) => {
+        if (runId !== activeRunId) {
+          source.close();
+          return;
+        }
+
+        const data = JSON.parse(event.data);
+
+        if (data.type === 'progress') {
+          setProgress(mode, data.progress);
+          return;
+        }
+
+        if (data.type === 'done') {
+          completed = true;
+          setProgress(mode, 100);
+          panes[mode].status.textContent = 'Completed';
+          panes[mode].value.textContent = `Last Fibonacci value: ${formatFinalValue(data.value)}`;
+          panes[mode].time.textContent = `Elapsed: ${Number(data.elapsed).toFixed(4)} sec`;
+          runResults[mode] = Number(data.elapsed);
+          updateWinnerBanner();
+          source.close();
+          delete sources[mode];
+          return;
+        }
+
+        if (data.type === 'error') {
+          panes[mode].status.textContent = data.message || 'Error';
+          source.close();
+          delete sources[mode];
+        }
+      };
+
+      source.onerror = () => {
+        if (completed || source.readyState === EventSource.CLOSED) {
+          return;
+        }
+        panes[mode].status.textContent = 'Connection failed. Check backend terminal output.';
+        source.close();
+        delete sources[mode];
+      };
+    }
+
+    document.getElementById('fibForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('nInput');
+      const raw = input.value.trim();
+      const digitsOnly = cleanDigits(raw);
+
+      if (!/^\d+$/.test(digitsOnly)) {
+        alert('Please enter a whole number only.');
+        return;
+      }
+
+      input.value = addCommaSeparators(digitsOnly);
+
+      activeRunId += 1;
+      runResults = {};
+
+      runMode('asynchronous', digitsOnly, activeRunId);
+      runMode('threading', digitsOnly, activeRunId);
+      runMode('multiprocessing', digitsOnly, activeRunId);
+    });
+
+    document.getElementById('nInput').addEventListener('input', (e) => {
+      const formatted = formatInputValue(e.target.value);
+      e.target.value = formatted;
+    });
+  </script>
+</body>
+</html>
