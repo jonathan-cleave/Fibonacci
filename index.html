@@ -33,7 +33,7 @@
     }
 
     .wrap {
-      max-width: 1150px;
+      max-width: 1650px;
       margin: 0 auto;
     }
 
@@ -47,6 +47,17 @@
       text-align: center;
       color: var(--muted);
       margin: 0 0 28px;
+    }
+
+    .top-layout {
+      display: grid;
+      grid-template-columns: minmax(980px, 3fr) minmax(320px, 1.2fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .top-layout.sim-hidden {
+      grid-template-columns: 1fr;
     }
 
     .grid {
@@ -66,6 +77,161 @@
       flex-direction: column;
       align-items: center;
     }
+
+    .sim-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 25px rgba(77, 56, 33, 0.08);
+      min-height: 360px;
+    }
+
+    .sim-panel h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .sim-status {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .sim-loader-wrap {
+      border: 1px solid #e2d7c7;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fffaf0;
+      margin-bottom: 10px;
+    }
+
+    .sim-loader-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #766550;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .sim-shell {
+      width: 180px;
+      height: 180px;
+      margin: 0 auto 8px;
+      position: relative;
+    }
+
+    .sim-dot {
+      position: absolute;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #f3e9c6;
+      border: 1px solid #e0c969;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .sim-dot.active {
+      background: #e4bd46;
+      box-shadow: 0 0 10px rgba(228, 189, 70, 0.52);
+    }
+
+    .sim-loader-progress {
+      font-size: 0.78rem;
+      color: #7d6a4e;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .sim-legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: #594a3d;
+      font-weight: 700;
+    }
+
+    .legend-chip {
+      border-radius: 999px;
+      padding: 4px 8px;
+      border: 1px solid #ccbca7;
+      background: #f9f4ea;
+    }
+
+    .sim-chart {
+      min-height: 240px;
+      border: 1px solid #e2d7c7;
+      border-radius: 10px;
+      background: #fffcf5;
+      padding: 8px;
+    }
+
+    .line-chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 6px;
+    }
+
+    .chart-actions button {
+      width: 34px;
+      height: 30px;
+      padding: 0;
+      font-size: 1rem;
+      line-height: 1;
+      border-radius: 8px;
+      background: #7c8fbd;
+      border: 1px solid #6978a1;
+    }
+
+    .sim-chart:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      padding: 18px;
+      background: #fffaf0;
+    }
+
+    .sim-chart:fullscreen .line-chart-svg {
+      height: calc(100vh - 40px);
+      width: 100%;
+    }
+
+    .axis {
+      stroke: #8e7c69;
+      stroke-width: 1.5;
+    }
+
+    .gridline {
+      stroke: #efe4d6;
+      stroke-width: 1;
+    }
+
+    .axis-label, .tick-label {
+      fill: #665748;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .series-line {
+      fill: none;
+      stroke-width: 3;
+    }
+
+    .series-point {
+      stroke: #fff;
+      stroke-width: 1.2;
+    }
+
+    .mode-asynchronous { background: #ca6f42; }
+    .mode-threading { background: #7c8fbd; }
+    .mode-multiprocessing { background: #3f9f6b; }
 
     .pane.winner {
       border: 4px solid #1f7a4f;
@@ -226,12 +392,30 @@
       cursor: pointer;
     }
 
+    button.secondary {
+      background: #5f6f9f;
+      border-color: #4f5d86;
+    }
+
     .hint {
       width: 100%;
       text-align: center;
       color: var(--muted);
       margin-top: 4px;
       font-size: 0.9rem;
+    }
+
+    .action-row {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    @media (max-width: 1500px) {
+      .top-layout {
+        grid-template-columns: 1fr;
+      }
     }
 
     @media (max-width: 980px) {
@@ -253,52 +437,73 @@
   <main class="wrap">
     <h1>Concurrency Demo using Fibonacci Sequences</h1>
     <p class="subtitle">Compare Asynchronous, Threading, and Multiprocessing while computing the last value of a Fibonacci sequence.</p>
+    <section class="top-layout sim-hidden" id="topLayout">
+      <div class="pane-area">
+        <section class="grid">
+          <article class="pane" data-mode="asynchronous">
+            <div class="pane-title">
+              <h2>Asynchronous</h2>
+              <button class="info-btn" type="button" aria-label="Asynchronous info">
+                i
+                <span class="tooltip">Asynchronous runs tasks in an event loop, switching when work is waiting on I/O rather than doing CPU work in parallel.</span>
+              </button>
+            </div>
+            <div class="shell"></div>
+            <div class="progress"><div class="bar"></div></div>
+            <div class="status">Waiting for input...</div>
+            <div class="value"></div>
+            <div class="time"></div>
+          </article>
 
-    <section class="grid">
-      <article class="pane" data-mode="asynchronous">
-        <div class="pane-title">
-          <h2>Asynchronous</h2>
-          <button class="info-btn" type="button" aria-label="Asynchronous info">
-            i
-            <span class="tooltip">Asynchronous runs tasks in an event loop, switching when work is waiting on I/O rather than doing CPU work in parallel.</span>
-          </button>
-        </div>
-        <div class="shell"></div>
-        <div class="progress"><div class="bar"></div></div>
-        <div class="status">Waiting for input...</div>
-        <div class="value"></div>
-        <div class="time"></div>
-      </article>
+          <article class="pane" data-mode="threading">
+            <div class="pane-title">
+              <h2>Threading</h2>
+              <button class="info-btn" type="button" aria-label="Threading info">
+                i
+                <span class="tooltip">Threading uses multiple threads in one process. Good for I/O overlap, but Python CPU-bound code is limited by the GIL.</span>
+              </button>
+            </div>
+            <div class="shell"></div>
+            <div class="progress"><div class="bar"></div></div>
+            <div class="status">Waiting for input...</div>
+            <div class="value"></div>
+            <div class="time"></div>
+          </article>
 
-      <article class="pane" data-mode="threading">
-        <div class="pane-title">
-          <h2>Threading</h2>
-          <button class="info-btn" type="button" aria-label="Threading info">
-            i
-            <span class="tooltip">Threading uses multiple threads in one process. Good for I/O overlap, but Python CPU-bound code is limited by the GIL.</span>
-          </button>
+          <article class="pane" data-mode="multiprocessing">
+            <div class="pane-title">
+              <h2>Multiprocessing</h2>
+              <button class="info-btn" type="button" aria-label="Multiprocessing info">
+                i
+                <span class="tooltip">Multiprocessing starts separate processes, so CPU-bound tasks can run truly in parallel across cores.</span>
+              </button>
+            </div>
+            <div class="shell"></div>
+            <div class="progress"><div class="bar"></div></div>
+            <div class="status">Waiting for input...</div>
+            <div class="value"></div>
+            <div class="time"></div>
+          </article>
+        </section>
+      </div>
+      <aside class="sim-panel" id="simPanel" style="display:none;">
+        <h3>Best Concurrency by Magnitude</h3>
+        <div class="sim-status" id="simStatus">Run simulation to benchmark n = 1 to 500,000.</div>
+        <div class="sim-loader-wrap" id="simLoaderWrap" style="display:none;">
+          <div class="sim-loader-title">Simulation Loading</div>
+          <div class="sim-shell" id="simShell"></div>
+          <div class="sim-loader-progress" id="simLoaderProgress">0%</div>
         </div>
-        <div class="shell"></div>
-        <div class="progress"><div class="bar"></div></div>
-        <div class="status">Waiting for input...</div>
-        <div class="value"></div>
-        <div class="time"></div>
-      </article>
-
-      <article class="pane" data-mode="multiprocessing">
-        <div class="pane-title">
-          <h2>Multiprocessing</h2>
-          <button class="info-btn" type="button" aria-label="Multiprocessing info">
-            i
-            <span class="tooltip">Multiprocessing starts separate processes, so CPU-bound tasks can run truly in parallel across cores.</span>
-          </button>
+        <div class="sim-legend">
+          <span class="legend-chip">Asynchronous</span>
+          <span class="legend-chip">Threading</span>
+          <span class="legend-chip">Multiprocessing</span>
         </div>
-        <div class="shell"></div>
-        <div class="progress"><div class="bar"></div></div>
-        <div class="status">Waiting for input...</div>
-        <div class="value"></div>
-        <div class="time"></div>
-      </article>
+        <div class="chart-actions" id="chartActions" style="display:none;">
+          <button type="button" id="fullscreenChartBtn" aria-label="Toggle fullscreen chart" title="Fullscreen">⛶</button>
+        </div>
+        <div class="sim-chart" id="simChart" style="display:none;"></div>
+      </aside>
     </section>
 
     <form class="controls" id="fibForm">
@@ -306,7 +511,10 @@
         <label for="nInput">Enter Fibonacci length (number only)</label>
         <input id="nInput" type="text" inputmode="numeric" autocomplete="off" required placeholder="Example: 10,000" />
       </div>
-      <button type="submit">Run Comparison</button>
+      <div class="action-row">
+        <button type="submit">Run Comparison</button>
+        <button type="button" class="secondary" id="runSimulationBtn">Run Simulation</button>
+      </div>
       <p class="hint">Each pane computes independently and reports elapsed time when complete.</p>
     </form>
   </main>
@@ -315,8 +523,15 @@
     const DOT_COUNT = 34;
     const sources = {};
     const modeNames = ['asynchronous', 'threading', 'multiprocessing'];
+    const modeDisplay = {
+      asynchronous: 'Asynchronous',
+      threading: 'Threading',
+      multiprocessing: 'Multiprocessing',
+    };
     let activeRunId = 0;
     let runResults = {};
+    let simulationLoaderDots = [];
+    let simulationInProgress = false;
 
     const panes = Array.from(document.querySelectorAll('.pane')).reduce((acc, pane) => {
       const mode = pane.dataset.mode;
@@ -331,6 +546,55 @@
       acc[mode] = { pane, shell, bar, status, value, time, dots };
       return acc;
     }, {});
+
+    function createSimulationShellDots() {
+      const shell = document.getElementById('simShell');
+      shell.innerHTML = '';
+      const dots = [];
+      const cx = 90;
+      const cy = 90;
+      const scale = 4.3;
+      const spread = 0.25;
+      const count = 30;
+
+      for (let i = 0; i < count; i += 1) {
+        const t = 1.8 + i * spread;
+        const r = scale * t;
+        const x = cx + r * Math.cos(t);
+        const y = cy + r * Math.sin(t);
+        const dot = document.createElement('div');
+        dot.className = 'sim-dot';
+        const size = Math.max(6, 15 - (i * 0.28));
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        shell.appendChild(dot);
+        dots.push(dot);
+      }
+      simulationLoaderDots = dots.reverse();
+    }
+
+    function paintSimulationShell(percent) {
+      const clamped = Math.max(0, Math.min(100, percent));
+      const active = Math.round((clamped / 100) * simulationLoaderDots.length);
+      simulationLoaderDots.forEach((dot, i) => {
+        dot.classList.toggle('active', i < active);
+      });
+      document.getElementById('simLoaderProgress').textContent = `${clamped}%`;
+    }
+
+    function startSimulationLoader() {
+      const wrap = document.getElementById('simLoaderWrap');
+      wrap.style.display = 'block';
+      createSimulationShellDots();
+      paintSimulationShell(0);
+    }
+
+    function stopSimulationLoader() {
+      paintSimulationShell(100);
+      document.getElementById('simLoaderWrap').style.display = 'none';
+    }
 
     function createSpiralDots(container, count) {
       const dots = [];
@@ -411,6 +675,237 @@
       return addCommaSeparators(s);
     }
 
+    function formatSeconds(s) {
+      if (s < 0.001) {
+        return `${(s * 1000).toFixed(2)} ms`;
+      }
+      return `${s.toFixed(4)} sec`;
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function median(values) {
+      const sorted = values.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 === 0) {
+        return (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+      return sorted[mid];
+    }
+
+    function renderSimulation(results) {
+      const chart = document.getElementById('simChart');
+      const chartActions = document.getElementById('chartActions');
+      const status = document.getElementById('simStatus');
+
+      if (!results || !results.length) {
+        chart.innerHTML = '';
+        status.textContent = 'No simulation results returned.';
+        chart.style.display = 'none';
+        chartActions.style.display = 'none';
+        return;
+      }
+
+      const scoredRows = results.map((row) => {
+        const milliseconds = {
+          asynchronous: Number(row.asynchronous) * 1000,
+          threading: Number(row.threading) * 1000,
+          multiprocessing: Number(row.multiprocessing) * 1000,
+        };
+        const slowest = Math.max(milliseconds.asynchronous, milliseconds.threading, milliseconds.multiprocessing, 1e-9);
+        return {
+          ...row,
+          milliseconds,
+          speedScore: {
+            asynchronous: slowest / Math.max(1e-9, milliseconds.asynchronous),
+            threading: slowest / Math.max(1e-9, milliseconds.threading),
+            multiprocessing: slowest / Math.max(1e-9, milliseconds.multiprocessing),
+          },
+        };
+      });
+
+      let maxValue = 1;
+      for (const row of scoredRows) {
+        for (const mode of modeNames) {
+          const value = row.speedScore[mode];
+          if (value > maxValue) {
+            maxValue = value;
+          }
+        }
+      }
+      maxValue = Math.max(1.2, Math.ceil(maxValue * 10) / 10);
+
+      const width = 940;
+      const height = 460;
+      const left = 64;
+      const right = 24;
+      const top = 22;
+      const bottom = 72;
+      const innerW = width - left - right;
+      const innerH = height - top - bottom;
+
+      const xFor = (idx) => left + (idx * (innerW / Math.max(1, results.length)));
+      const maxLog = Math.log10(Math.max(1.000001, maxValue));
+      const lowerBand = innerH * 0.16; // dedicated visual band so 0.0x and 1.0x are distinct
+      const upperBand = innerH - lowerBand;
+      const yFor = (v) => {
+        if (v <= 0) {
+          return top + innerH;
+        }
+        if (v <= 1) {
+          const relLinear = Math.max(0, Math.min(1, v));
+          return top + innerH - (relLinear * lowerBand);
+        }
+        const relLog = Math.log10(v) / Math.max(0.000001, maxLog);
+        const clamped = Math.max(0, Math.min(1, relLog));
+        return top + upperBand - (clamped * upperBand);
+      };
+
+      const seriesColor = {
+        asynchronous: '#ca6f42',
+        threading: '#7c8fbd',
+        multiprocessing: '#3f9f6b',
+      };
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.setAttribute('class', 'line-chart-svg');
+
+      const yTicks = [0, 1];
+      const topPow = Math.ceil(Math.log10(Math.max(1, maxValue)));
+      for (let p = 1; p <= topPow; p += 1) {
+        const tick = 10 ** p;
+        if (tick <= maxValue) {
+          yTicks.push(tick);
+        }
+      }
+      if (maxValue > 1 && yTicks[yTicks.length - 1] !== maxValue) {
+        yTicks.push(maxValue);
+      }
+      const uniqueTicks = Array.from(new Set(yTicks));
+      uniqueTicks.sort((a, b) => a - b);
+      for (const t of uniqueTicks) {
+        const y = yFor(t);
+        const g = document.createElementNS(ns, 'line');
+        g.setAttribute('x1', left);
+        g.setAttribute('x2', width - right);
+        g.setAttribute('y1', y);
+        g.setAttribute('y2', y);
+        g.setAttribute('class', 'gridline');
+        svg.appendChild(g);
+      }
+
+      const xAxis = document.createElementNS(ns, 'line');
+      xAxis.setAttribute('x1', left);
+      xAxis.setAttribute('x2', width - right);
+      xAxis.setAttribute('y1', top + innerH);
+      xAxis.setAttribute('y2', top + innerH);
+      xAxis.setAttribute('class', 'axis');
+      svg.appendChild(xAxis);
+
+      const yAxis = document.createElementNS(ns, 'line');
+      yAxis.setAttribute('x1', left);
+      yAxis.setAttribute('x2', left);
+      yAxis.setAttribute('y1', top);
+      yAxis.setAttribute('y2', top + innerH);
+      yAxis.setAttribute('class', 'axis');
+      svg.appendChild(yAxis);
+
+      for (let i = 0; i < results.length; i += 1) {
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', xFor(i) + (innerW / Math.max(1, results.length)) / 2);
+        label.setAttribute('y', top + innerH + 16);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('class', 'tick-label');
+        label.textContent = addCommaSeparators(String(scoredRows[i].n));
+        svg.appendChild(label);
+      }
+
+      for (const t of uniqueTicks) {
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', left - 8);
+        label.setAttribute('y', yFor(t) + 4);
+        label.setAttribute('text-anchor', 'end');
+        label.setAttribute('class', 'tick-label');
+        label.textContent = `${t.toFixed(1)}x`;
+        svg.appendChild(label);
+      }
+
+      const groupW = innerW / Math.max(1, results.length);
+      const barW = Math.max(10, Math.min(26, (groupW - 20) / 3));
+      const groupPad = Math.max(8, (groupW - (barW * 3)) / 2);
+
+      for (let i = 0; i < scoredRows.length; i += 1) {
+        const gx = xFor(i);
+
+        for (let m = 0; m < modeNames.length; m += 1) {
+          const mode = modeNames[m];
+          const value = Number(scoredRows[i].speedScore[mode]);
+          const y = yFor(value);
+          const h = top + innerH - y;
+
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', gx + groupPad + (m * barW));
+          rect.setAttribute('y', y);
+          rect.setAttribute('width', barW - 2);
+          rect.setAttribute('height', Math.max(2, h));
+          rect.setAttribute('rx', 3);
+          rect.setAttribute('fill', seriesColor[mode]);
+          rect.setAttribute(
+            'title',
+            `${modeDisplay[mode]} | n=${addCommaSeparators(String(scoredRows[i].n))} | score=${value.toFixed(3)}x | time=${scoredRows[i].milliseconds[mode].toFixed(3)} ms`,
+          );
+          svg.appendChild(rect);
+        }
+      }
+
+      const xLabel = document.createElementNS(ns, 'text');
+      xLabel.setAttribute('x', left + (innerW / 2));
+      xLabel.setAttribute('y', height - 8);
+      xLabel.setAttribute('text-anchor', 'middle');
+      xLabel.setAttribute('class', 'axis-label');
+      xLabel.textContent = 'Fibonacci Length (Order of Magnitude)';
+      svg.appendChild(xLabel);
+
+      const yLabel = document.createElementNS(ns, 'text');
+      yLabel.setAttribute('x', 14);
+      yLabel.setAttribute('y', top + (innerH / 2));
+      yLabel.setAttribute('transform', `rotate(-90 14 ${top + (innerH / 2)})`);
+      yLabel.setAttribute('text-anchor', 'middle');
+      yLabel.setAttribute('class', 'axis-label');
+      yLabel.textContent = 'Relative Speed (× faster than slowest)';
+      svg.appendChild(yLabel);
+
+      const legendY = height - 28;
+      modeNames.forEach((mode, idx) => {
+        const lx = left + 20 + (idx * 165);
+        const swatch = document.createElementNS(ns, 'rect');
+        swatch.setAttribute('x', lx);
+        swatch.setAttribute('y', legendY - 10);
+        swatch.setAttribute('width', 12);
+        swatch.setAttribute('height', 12);
+        swatch.setAttribute('rx', 2);
+        swatch.setAttribute('fill', seriesColor[mode]);
+        svg.appendChild(swatch);
+
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', lx + 18);
+        txt.setAttribute('y', legendY);
+        txt.setAttribute('class', 'tick-label');
+        txt.textContent = modeDisplay[mode];
+        svg.appendChild(txt);
+      });
+
+      chart.innerHTML = '';
+      chart.appendChild(svg);
+      chart.style.display = 'block';
+      chartActions.style.display = 'flex';
+      status.textContent = 'Simulation complete from live pane runs. Score = slowest time / method time (slowest is 1.0x).';
+    }
+
     function updateWinnerBanner() {
       const done = modeNames.filter((m) => Number.isFinite(runResults[m]));
       if (done.length < modeNames.length) {
@@ -427,54 +922,179 @@
       panes[winner].pane.classList.add('winner');
     }
 
-    function runMode(mode, n, runId) {
+    function runMode(mode, n, runId, options = {}) {
       resetPane(mode);
       const url = `/stream/${mode}?n=${encodeURIComponent(n)}&t=${Date.now()}`;
       const source = new EventSource(url);
       let completed = false;
       sources[mode] = source;
 
-      source.onmessage = (event) => {
-        if (runId !== activeRunId) {
-          source.close();
-          return;
-        }
+      return new Promise((resolve, reject) => {
+        source.onmessage = (event) => {
+          if (runId !== activeRunId) {
+            source.close();
+            delete sources[mode];
+            reject(new Error('Run was superseded by a newer request.'));
+            return;
+          }
 
-        const data = JSON.parse(event.data);
+          const data = JSON.parse(event.data);
 
-        if (data.type === 'progress') {
-          setProgress(mode, data.progress);
-          return;
-        }
+          if (data.type === 'progress') {
+            setProgress(mode, data.progress);
+            if (typeof options.onProgress === 'function') {
+              options.onProgress(Math.max(0, Math.min(100, Number(data.progress) || 0)));
+            }
+            return;
+          }
 
-        if (data.type === 'done') {
-          completed = true;
-          setProgress(mode, 100);
-          panes[mode].status.textContent = 'Completed';
-          panes[mode].value.textContent = `Last Fibonacci value: ${formatFinalValue(data.value)}`;
-          panes[mode].time.textContent = `Elapsed: ${Number(data.elapsed).toFixed(4)} sec`;
-          runResults[mode] = Number(data.elapsed);
-          updateWinnerBanner();
+          if (data.type === 'done') {
+            completed = true;
+            setProgress(mode, 100);
+            panes[mode].status.textContent = 'Completed';
+            panes[mode].value.textContent = `Last Fibonacci value: ${formatFinalValue(data.value)}`;
+            panes[mode].time.textContent = `Elapsed: ${Number(data.elapsed).toFixed(4)} sec`;
+            runResults[mode] = Number(data.elapsed);
+            updateWinnerBanner();
+            source.close();
+            delete sources[mode];
+            resolve({ mode, elapsed: Number(data.elapsed), value: data.value });
+            return;
+          }
+
+          if (data.type === 'error') {
+            panes[mode].status.textContent = data.message || 'Error';
+            source.close();
+            delete sources[mode];
+            reject(new Error(data.message || `${mode} mode failed`));
+          }
+        };
+
+        source.onerror = () => {
+          if (completed || source.readyState === EventSource.CLOSED) {
+            return;
+          }
+          panes[mode].status.textContent = 'Connection failed. Check backend terminal output.';
           source.close();
           delete sources[mode];
-          return;
+          reject(new Error(`${mode} stream connection failed`));
+        };
+      });
+    }
+
+    async function runSimulationSeries() {
+      if (simulationInProgress) {
+        return;
+      }
+      simulationInProgress = true;
+      const simPanel = document.getElementById('simPanel');
+      const topLayout = document.getElementById('topLayout');
+      const simButton = document.getElementById('runSimulationBtn');
+      const simStatus = document.getElementById('simStatus');
+      const simChart = document.getElementById('simChart');
+      const input = document.getElementById('nInput');
+      const magnitudes = [1, 10, 100, 1000, 10000, 100000, 500000];
+      const repeats = 3;
+      const totalRuns = magnitudes.length * repeats * modeNames.length;
+      const results = [];
+
+      simPanel.style.display = 'block';
+      topLayout.classList.remove('sim-hidden');
+
+      simButton.disabled = true;
+      simStatus.textContent = `Running simulation live in panes (${repeats} trials per magnitude)...`;
+      simChart.innerHTML = '';
+      startSimulationLoader();
+
+      try {
+        const simulationRunId = ++activeRunId;
+        runResults = {};
+        const elapsedSamplesByMode = {
+          asynchronous: magnitudes.map(() => []),
+          threading: magnitudes.map(() => []),
+          multiprocessing: magnitudes.map(() => []),
+        };
+        const currentProgressByMode = {
+          asynchronous: 0,
+          threading: 0,
+          multiprocessing: 0,
+        };
+        const modeState = {
+          asynchronous: { idx: 0, rep: 0 },
+          threading: { idx: 0, rep: 0 },
+          multiprocessing: { idx: 0, rep: 0 },
+        };
+        let completedRuns = 0;
+
+        const updateOverallProgress = () => {
+          const inFlightFraction =
+            (currentProgressByMode.asynchronous + currentProgressByMode.threading + currentProgressByMode.multiprocessing) / 100;
+          const overall = ((completedRuns + inFlightFraction) / totalRuns) * 100;
+          paintSimulationShell(Math.round(Math.max(0, Math.min(100, overall))));
+        };
+
+        const updateStatus = () => {
+          const parts = modeNames.map((mode) => {
+            const st = modeState[mode];
+            const nLabel = st.idx < magnitudes.length ? addCommaSeparators(String(magnitudes[st.idx])) : 'done';
+            const trialLabel = st.idx < magnitudes.length ? `${st.rep + 1}/${repeats}` : `${repeats}/${repeats}`;
+            return `${modeDisplay[mode]} n=${nLabel} t=${trialLabel}`;
+          });
+          simStatus.textContent = `Live simulation: ${parts.join(' | ')}`;
+        };
+
+        const runModeSeries = async (mode) => {
+          for (let idx = 0; idx < magnitudes.length; idx += 1) {
+            const n = magnitudes[idx];
+            for (let rep = 0; rep < repeats; rep += 1) {
+              modeState[mode] = { idx, rep };
+              updateStatus();
+              if (mode === 'asynchronous') {
+                input.value = addCommaSeparators(String(n));
+              }
+              currentProgressByMode[mode] = 0;
+
+              const result = await runMode(mode, String(n), simulationRunId, {
+                onProgress: (p) => {
+                  currentProgressByMode[mode] = p;
+                  updateOverallProgress();
+                },
+              });
+
+              elapsedSamplesByMode[mode][idx].push(result.elapsed);
+              completedRuns += 1;
+              currentProgressByMode[mode] = 0;
+              updateOverallProgress();
+            }
+          }
+          modeState[mode] = { idx: magnitudes.length, rep: repeats - 1 };
+          updateStatus();
+        };
+
+        await Promise.all(modeNames.map((mode) => runModeSeries(mode)));
+
+        for (let idx = 0; idx < magnitudes.length; idx += 1) {
+          const n = magnitudes[idx];
+          const row = {
+            n,
+            asynchronous: median(elapsedSamplesByMode.asynchronous[idx]),
+            threading: median(elapsedSamplesByMode.threading[idx]),
+            multiprocessing: median(elapsedSamplesByMode.multiprocessing[idx]),
+          };
+          row.winner = modeNames.reduce((best, mode) => (row[mode] < row[best] ? mode : best), modeNames[0]);
+          results.push(row);
         }
 
-        if (data.type === 'error') {
-          panes[mode].status.textContent = data.message || 'Error';
-          source.close();
-          delete sources[mode];
-        }
-      };
+        paintSimulationShell(100);
 
-      source.onerror = () => {
-        if (completed || source.readyState === EventSource.CLOSED) {
-          return;
-        }
-        panes[mode].status.textContent = 'Connection failed. Check backend terminal output.';
-        source.close();
-        delete sources[mode];
-      };
+        renderSimulation(results);
+      } catch (err) {
+        simStatus.textContent = `Simulation failed: ${err.message}`;
+      } finally {
+        stopSimulationLoader();
+        simButton.disabled = false;
+        simulationInProgress = false;
+      }
     }
 
     document.getElementById('fibForm').addEventListener('submit', (e) => {
@@ -493,14 +1113,31 @@
       activeRunId += 1;
       runResults = {};
 
-      runMode('asynchronous', digitsOnly, activeRunId);
-      runMode('threading', digitsOnly, activeRunId);
-      runMode('multiprocessing', digitsOnly, activeRunId);
+      runMode('asynchronous', digitsOnly, activeRunId).catch(() => {});
+      runMode('threading', digitsOnly, activeRunId).catch(() => {});
+      runMode('multiprocessing', digitsOnly, activeRunId).catch(() => {});
     });
 
     document.getElementById('nInput').addEventListener('input', (e) => {
       const formatted = formatInputValue(e.target.value);
       e.target.value = formatted;
+    });
+
+    document.getElementById('runSimulationBtn').addEventListener('click', () => {
+      runSimulationSeries();
+    });
+
+    document.getElementById('fullscreenChartBtn').addEventListener('click', async () => {
+      const chart = document.getElementById('simChart');
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (chart.requestFullscreen) {
+          await chart.requestFullscreen();
+        }
+      } catch (err) {
+        console.error('Fullscreen unavailable', err);
+      }
     });
   </script>
 </body>

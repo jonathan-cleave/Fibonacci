@@ -6,7 +6,7 @@ import sys
 import threading
 import time
 import traceback
-from flask import Flask, Response, request, send_from_directory, stream_with_context
+from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
 
 app = Flask(__name__)
 
@@ -42,6 +42,13 @@ def fibonacci_last_with_progress(n: int, report_progress) -> int:
             report_progress(progress)
 
     return last_value
+
+
+def fibonacci_last_no_progress(n: int) -> int:
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
 
 
 async def async_fibonacci_worker(n: int, out_q: queue.Queue) -> None:
@@ -82,6 +89,56 @@ def multiprocessing_fibonacci_worker(n: int, out_q: mp.Queue) -> None:
         out_q.put({"type": "done", "value": str(value), "elapsed": elapsed})
     except Exception as exc:
         out_q.put({"type": "error", "message": f"Multiprocessing worker failed: {exc}"})
+
+
+async def async_timed_fibonacci(n: int) -> float:
+    start = time.perf_counter()
+    fibonacci_last_no_progress(n)
+    await asyncio.sleep(0)
+    return time.perf_counter() - start
+
+
+def thread_timed_fibonacci(n: int, out_q: queue.Queue) -> None:
+    start = time.perf_counter()
+    fibonacci_last_no_progress(n)
+    out_q.put(time.perf_counter() - start)
+
+
+def process_timed_fibonacci(n: int, out_q: mp.Queue) -> None:
+    start = time.perf_counter()
+    fibonacci_last_no_progress(n)
+    out_q.put(time.perf_counter() - start)
+
+
+def run_simulation_benchmark(n: int) -> dict:
+    asynchronous = asyncio.run(async_timed_fibonacci(n))
+
+    thread_q: queue.Queue = queue.Queue()
+    thread_worker = threading.Thread(target=thread_timed_fibonacci, args=(n, thread_q))
+    thread_worker.start()
+    thread_worker.join()
+    threading_elapsed = float(thread_q.get())
+
+    process_q: mp.Queue = mp.Queue()
+    process_worker = mp.Process(target=process_timed_fibonacci, args=(n, process_q))
+    process_worker.start()
+    multiprocessing_elapsed = float(process_q.get())
+    process_worker.join()
+
+    results = {
+        "asynchronous": asynchronous,
+        "threading": threading_elapsed,
+        "multiprocessing": multiprocessing_elapsed,
+    }
+    winner = min(results, key=results.get)
+
+    return {
+        "n": n,
+        "asynchronous": asynchronous,
+        "threading": threading_elapsed,
+        "multiprocessing": multiprocessing_elapsed,
+        "winner": winner,
+    }
 
 
 @app.route("/")
@@ -196,6 +253,27 @@ def stream_mode(mode: str):
             )
 
     return Response(stream_with_context(event_stream()), mimetype="text/event-stream")
+
+
+@app.route("/simulate", methods=["POST"])
+def simulate():
+    payload = request.get_json(silent=True) or {}
+    magnitudes = payload.get("magnitudes", [1, 10, 100, 1000, 10000, 100000, 1000000])
+
+    try:
+        clean_magnitudes = [int(v) for v in magnitudes]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Magnitudes must be integers."}), 400
+
+    if any(v < 1 for v in clean_magnitudes):
+        return jsonify({"error": "Magnitudes must be >= 1."}), 400
+
+    try:
+        results = [run_simulation_benchmark(n) for n in clean_magnitudes]
+        return jsonify({"results": results})
+    except Exception:
+        traceback.print_exc()
+        return jsonify({"error": "Simulation failed on backend."}), 500
 
 
 if __name__ == "__main__":
